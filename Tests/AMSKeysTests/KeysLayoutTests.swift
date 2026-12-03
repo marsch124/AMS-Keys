@@ -26,3 +26,10 @@ final class KeysLayoutTests: XCTestCase {
         XCTAssertEqual(KeysLayout.filter(gs, query: "  ").count, 2)
     }
 }
+
+final class KeysTabOrderTests: XCTestCase {
+    func testTabOrderSameEverywhere() {
+        XCTAssertEqual(KeysWindow.tabOrder(hasSettings: true), ["keys-search", "keys-open-settings", "keys-help"])
+        XCTAssertEqual(KeysWindow.tabOrder(hasSettings: false), ["keys-search", "keys-help"])
+    }
+}

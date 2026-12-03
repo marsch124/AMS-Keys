@@ -62,6 +62,12 @@ public struct KeysWindow: View {
         self.openSettings = nil; self.openHelp = openHelp; self.done = done
     }
 
+    /// The one rule for every app: the cursor starts in the search field; Tab goes to Open Settings (only when
+    /// the app has it), Tab again to Help. Enter = Done, Escape closes.
+    public static func tabOrder(hasSettings: Bool) -> [String] {
+        ["keys-search"] + (hasSettings ? ["keys-open-settings"] : []) + ["keys-help"]
+    }
+
     @Environment(\.keysLabels) private var labels
     @State private var query = ""
     @FocusState private var searching: Bool
@@ -131,10 +137,10 @@ public struct KeysWindow: View {
                 if let openSettings {
                     Text(labels.changeNote).font(.callout).foregroundStyle(.secondary)
                     Button { openSettings() } label: { Label(labels.openSettings, systemImage: "gearshape") }
-                        .accessibilityIdentifier("keys-open-settings")
+                        .accessibilityIdentifier("keys-open-settings").keysTabStop()
                 }
                 Button { openHelp() } label: { Label(labels.help, systemImage: "questionmark.circle") }
-                    .accessibilityIdentifier("keys-help")
+                    .accessibilityIdentifier("keys-help").keysTabStop()
                 Spacer()
                 Button(labels.done) { done() }
                     .buttonStyle(.borderedProminent).tint(tint)
@@ -148,5 +154,16 @@ public struct KeysWindow: View {
         .onExitCommand { done() }
         #endif
         .accessibilityIdentifier("keys-sheet")
+    }
+}
+
+private extension View {
+    /// On the Mac, Tab only reaches buttons when "Full keyboard access" is on; this makes it so for this window always.
+    @ViewBuilder func keysTabStop() -> some View {
+        #if os(macOS)
+        self.focusable(true)
+        #else
+        self
+        #endif
     }
 }
