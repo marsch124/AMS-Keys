@@ -22,7 +22,7 @@ public struct KeyCap: View {
 public struct KeysWindow: View {
     let groups: [KeysGroup]
     let tint: Color
-    let openSettings: () -> Void
+    let openSettings: (() -> Void)?
     let openHelp: () -> Void
     let done: () -> Void
 
@@ -30,6 +30,12 @@ public struct KeysWindow: View {
                 openSettings: @escaping () -> Void, openHelp: @escaping () -> Void, done: @escaping () -> Void) {
         self.groups = groups; self.tint = tint
         self.openSettings = openSettings; self.openHelp = openHelp; self.done = done
+    }
+
+    /// For an app whose keys are fixed (no Settings › Keys page): no "Change a key" note and no Open Settings button.
+    public init(groups: [KeysGroup], tint: Color, openHelp: @escaping () -> Void, done: @escaping () -> Void) {
+        self.groups = groups; self.tint = tint
+        self.openSettings = nil; self.openHelp = openHelp; self.done = done
     }
 
     @State private var query = ""
@@ -97,9 +103,11 @@ public struct KeysWindow: View {
             Spacer(minLength: 0)
             Divider()
             HStack(spacing: 8) {
-                Text("Change a key in Settings › Keys").font(.callout).foregroundStyle(.secondary)
-                Button { openSettings() } label: { Label("Open Settings", systemImage: "gearshape") }
-                    .accessibilityIdentifier("keys-open-settings")
+                if let openSettings {
+                    Text("Change a key in Settings › Keys").font(.callout).foregroundStyle(.secondary)
+                    Button { openSettings() } label: { Label("Open Settings", systemImage: "gearshape") }
+                        .accessibilityIdentifier("keys-open-settings")
+                }
                 Button { openHelp() } label: { Label("Help", systemImage: "questionmark.circle") }
                     .accessibilityIdentifier("keys-help")
                 Spacer()
