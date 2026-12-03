@@ -1,5 +1,29 @@
 import SwiftUI
 
+/// The words of the window itself, so an app in another language can set its own: `.keysLabels(.swedish)`.
+public struct KeysLabels: Equatable {
+    public var title, search, none, clear, changeNote, openSettings, help, done: String
+    public init(title: String, search: String, none: String, clear: String, changeNote: String, openSettings: String, help: String, done: String) {
+        self.title = title; self.search = search; self.none = none; self.clear = clear
+        self.changeNote = changeNote; self.openSettings = openSettings; self.help = help; self.done = done
+    }
+    public static let english = KeysLabels(title: "All keys", search: "Search keys", none: "No key matches", clear: "Clear search",
+                                           changeNote: "Change a key in Settings › Keys", openSettings: "Open Settings", help: "Help", done: "Done")
+    public static let swedish = KeysLabels(title: "Alla tangenter", search: "Sök tangenter", none: "Ingen tangent matchar", clear: "Rensa sökningen",
+                                           changeNote: "Ändra en tangent i Inställningar › Tangenter", openSettings: "Öppna Inställningar", help: "Hjälp", done: "Klar")
+}
+
+private struct KeysLabelsKey: EnvironmentKey { static let defaultValue = KeysLabels.english }
+public extension EnvironmentValues {
+    var keysLabels: KeysLabels {
+        get { self[KeysLabelsKey.self] }
+        set { self[KeysLabelsKey.self] = newValue }
+    }
+}
+public extension View {
+    func keysLabels(_ labels: KeysLabels) -> some View { environment(\.keysLabels, labels) }
+}
+
 /// The small rounded box with a key in it.
 public struct KeyCap: View {
     let label: String?
@@ -38,6 +62,7 @@ public struct KeysWindow: View {
         self.openSettings = nil; self.openHelp = openHelp; self.done = done
     }
 
+    @Environment(\.keysLabels) private var labels
     @State private var query = ""
     @FocusState private var searching: Bool
 
@@ -82,20 +107,20 @@ public struct KeysWindow: View {
         let left = visible.filter { g in all.0.contains { $0.title == g.title } }
         let right = visible.filter { g in all.1.contains { $0.title == g.title } }
         VStack(alignment: .leading, spacing: 8) {
-            Text("All keys").font(.title3.bold())
+            Text(labels.title).font(.title3.bold())
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Search keys", text: $query).textFieldStyle(.plain).focused($searching)
+                TextField(labels.search, text: $query).textFieldStyle(.plain).focused($searching)
                     .accessibilityIdentifier("keys-search")
                 if !query.isEmpty {
                     Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Clear search")
+                        .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel(labels.clear)
                 }
             }
             .padding(.horizontal, 10).padding(.vertical, 6)
             .background(RoundedRectangle(cornerRadius: 8).fill(.background))
             if shown.isEmpty {
-                Text("No key matches “\(query)”").foregroundStyle(.secondary)
+                Text("\(labels.none) “\(query)”").foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 120).accessibilityIdentifier("keys-none")
             } else {
                 HStack(alignment: .top, spacing: 10) { column(left); column(right) }
@@ -104,14 +129,14 @@ public struct KeysWindow: View {
             Divider()
             HStack(spacing: 8) {
                 if let openSettings {
-                    Text("Change a key in Settings › Keys").font(.callout).foregroundStyle(.secondary)
-                    Button { openSettings() } label: { Label("Open Settings", systemImage: "gearshape") }
+                    Text(labels.changeNote).font(.callout).foregroundStyle(.secondary)
+                    Button { openSettings() } label: { Label(labels.openSettings, systemImage: "gearshape") }
                         .accessibilityIdentifier("keys-open-settings")
                 }
-                Button { openHelp() } label: { Label("Help", systemImage: "questionmark.circle") }
+                Button { openHelp() } label: { Label(labels.help, systemImage: "questionmark.circle") }
                     .accessibilityIdentifier("keys-help")
                 Spacer()
-                Button("Done") { done() }
+                Button(labels.done) { done() }
                     .buttonStyle(.borderedProminent).tint(tint)
                     .keyboardShortcut(.defaultAction).accessibilityIdentifier("keys-done")
             }
