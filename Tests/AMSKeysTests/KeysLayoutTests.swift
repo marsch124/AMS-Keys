@@ -14,4 +14,15 @@ final class KeysLayoutTests: XCTestCase {
         let (l, r) = KeysLayout.columns([g("Keys", 5)])
         XCTAssertEqual(l.count, 1); XCTAssertTrue(r.isEmpty)
     }
+
+    func testFilterByWordAndKey() {
+        let gs = [KeysGroup(title: "Mail", rows: [KeysRow(id: "a", symbol: "x", title: "Reply to all", key: "⇧R"),
+                                                  KeysRow(id: "b", symbol: "x", title: "Archive", key: "A")]),
+                  KeysGroup(title: "Go", rows: [KeysRow(id: "c", symbol: "x", title: "Search", key: "/")])]
+        XCTAssertEqual(KeysLayout.filter(gs, query: "ar").flatMap(\.rows).map(\.id), ["b", "c"])   // Archive, Search
+        XCTAssertEqual(KeysLayout.filter(gs, query: "all").flatMap(\.rows).map(\.id), ["a"])
+        XCTAssertEqual(KeysLayout.filter(gs, query: "/").flatMap(\.rows).map(\.id), ["c"])
+        XCTAssertTrue(KeysLayout.filter(gs, query: "zzz").isEmpty)
+        XCTAssertEqual(KeysLayout.filter(gs, query: "  ").count, 2)
+    }
 }

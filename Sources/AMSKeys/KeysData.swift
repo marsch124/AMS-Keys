@@ -32,3 +32,21 @@ public enum KeysLayout {
         return (left, Array(groups.dropFirst(left.count)))
     }
 }
+
+public extension KeysLayout {
+    /// Keeps the rows that match what was typed: every typed word must start a word of the title, or sit inside
+    /// the title, or be the key itself. Groups left with no row disappear. An empty query keeps everything.
+    static func filter(_ groups: [KeysGroup], query: String) -> [KeysGroup] {
+        let words = query.lowercased().split(separator: " ").map(String.init)
+        if words.isEmpty { return groups }
+        func matches(_ r: KeysRow) -> Bool {
+            let title = r.title.lowercased(), key = (r.key ?? "").lowercased()
+            let tw = title.split(separator: " ").map(String.init)
+            return words.allSatisfy { w in tw.contains { $0.hasPrefix(w) } || title.contains(w) || key == w }
+        }
+        return groups.compactMap { g in
+            let rows = g.rows.filter(matches)
+            return rows.isEmpty ? nil : KeysGroup(title: g.title, rows: rows)
+        }
+    }
+}

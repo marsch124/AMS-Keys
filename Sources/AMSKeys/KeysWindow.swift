@@ -32,32 +32,69 @@ public struct KeysWindow: View {
         self.openSettings = openSettings; self.openHelp = openHelp; self.done = done
     }
 
-    private func column(_ gs: [KeysGroup]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(gs) { g in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(g.title).font(.headline).foregroundStyle(tint)
-                    Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 2) {
-                        ForEach(g.rows) { r in
-                            GridRow {
-                                Image(systemName: r.symbol).frame(width: 18).foregroundStyle(.secondary)
-                                Text(r.title).font(.callout).lineLimit(1)
-                                KeyCap(r.key)
-                            }
-                            .accessibilityIdentifier("keys-row-\(r.id)")
-                        }
+    @State private var query = ""
+    @FocusState private var searching: Bool
+
+    /// Each card its own colour (no teal), in this order.
+    private static let palette: [Color] = [.green, .blue, .red, .purple, .orange, .pink, .indigo, .gray]
+
+    private func card(_ g: KeysGroup, colour: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(g.title).font(.headline).foregroundStyle(colour)
+            Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 2) {
+                ForEach(g.rows) { r in
+                    GridRow {
+                        Image(systemName: r.symbol).frame(width: 18).foregroundStyle(.secondary)
+                        Text(r.title).font(.callout).lineLimit(1)
+                        KeyCap(r.key)
                     }
+                    .accessibilityIdentifier("keys-row-\(r.id)")
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(.background))
+        .accessibilityIdentifier("keys-card-\(g.title)")
+    }
+
+    private func column(_ gs: [KeysGroup]) -> some View {
+        VStack(spacing: 8) {
+            ForEach(gs) { g in
+                let i = groups.firstIndex(where: { $0.title == g.title }) ?? 0
+                card(g, colour: Self.palette[i % Self.palette.count])
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .top)
     }
 
     public var body: some View {
-        let (left, right) = KeysLayout.columns(groups)
+        // Balance on the full list, so the cards do not jump while typing.
+        let all = KeysLayout.columns(groups)
+        let shown = Set(KeysLayout.filter(groups, query: query).map(\.title))
+        let visible = KeysLayout.filter(groups, query: query)
+        let left = visible.filter { g in all.0.contains { $0.title == g.title } }
+        let right = visible.filter { g in all.1.contains { $0.title == g.title } }
         VStack(alignment: .leading, spacing: 8) {
             Text("All keys").font(.title3.bold())
-            HStack(alignment: .top, spacing: 24) { column(left); column(right) }
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Search keys", text: $query).textFieldStyle(.plain).focused($searching)
+                    .accessibilityIdentifier("keys-search")
+                if !query.isEmpty {
+                    Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Clear search")
+                }
+            }
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 8).fill(.background))
+            if shown.isEmpty {
+                Text("No key matches “\(query)”").foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 120).accessibilityIdentifier("keys-none")
+            } else {
+                HStack(alignment: .top, spacing: 10) { column(left); column(right) }
+            }
+            Spacer(minLength: 0)
             Divider()
             HStack(spacing: 8) {
                 Text("Change a key in Settings › Keys").font(.callout).foregroundStyle(.secondary)
@@ -71,7 +108,9 @@ public struct KeysWindow: View {
                     .keyboardShortcut(.defaultAction).accessibilityIdentifier("keys-done")
             }
         }
-        .padding(12).frame(minWidth: 640)
+        .padding(12).frame(minWidth: 680, minHeight: 520)
+        .background(Color.gray.opacity(0.12))
+        .onAppear { searching = true }
         #if os(macOS)
         .onExitCommand { done() }
         #endif
