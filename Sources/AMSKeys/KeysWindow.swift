@@ -105,6 +105,54 @@ public struct KeysWindow: View {
         .frame(maxWidth: .infinity, alignment: .top)
     }
 
+    #if !os(macOS)
+    /// iPhone and iPad (1.1.1): in a room as wide as the Mac window the two columns stand exactly as on the Mac. In a
+    /// narrower room they stay two only when every line fits whole; else the cards go one under the other, in their order.
+    private func cards(left: [KeysGroup], right: [KeysGroup]) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 10) { column(left); column(right) }.frame(idealWidth: KeysLayout.wideRoom)
+            HStack(alignment: .top, spacing: 10) { column(left); column(right) }
+            column(left + right)
+        }
+    }
+    #endif
+
+    private var doneButton: some View {
+        Button(labels.done) { done() }
+            .buttonStyle(.borderedProminent).tint(tint)
+            .keyboardShortcut(.defaultAction).accessibilityIdentifier("keys-done")
+    }
+
+    @ViewBuilder private var changeNote: some View {
+        if openSettings != nil { Text(labels.changeNote).font(.callout).foregroundStyle(.secondary) }
+    }
+
+    @ViewBuilder private var footerButtons: some View {
+        if let openSettings {
+            Button { openSettings() } label: { Label(labels.openSettings, systemImage: "gearshape") }
+                .accessibilityIdentifier("keys-open-settings").keysTabStop()
+        }
+        Button { openHelp() } label: { Label(labels.help, systemImage: "questionmark.circle") }
+            .accessibilityIdentifier("keys-help").keysTabStop()
+    }
+
+    /// One row: the note, Open Settings, Help, and Done at the right. On an iPhone or iPad too narrow for that row,
+    /// the note stands above the buttons.
+    @ViewBuilder private var footer: some View {
+        let row = HStack(spacing: 8) { changeNote; footerButtons; Spacer(); doneButton }
+        #if os(macOS)
+        row
+        #else
+        ViewThatFits(in: .horizontal) {
+            row
+            VStack(alignment: .leading, spacing: 6) {
+                changeNote
+                HStack(spacing: 8) { footerButtons; Spacer(); doneButton }
+            }
+        }
+        #endif
+    }
+
     public var body: some View {
         // Balance on the full list, so the cards do not jump while typing.
         let all = KeysLayout.columns(groups)
@@ -129,25 +177,24 @@ public struct KeysWindow: View {
                 Text("\(labels.none) “\(query)”").foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 120).accessibilityIdentifier("keys-none")
             } else {
+                #if os(macOS)
                 HStack(alignment: .top, spacing: 10) { column(left); column(right) }
+                #else
+                // iPhone and iPad: the cards scroll when they are taller than their room (they bounce only then).
+                ScrollView { cards(left: left, right: right) }.scrollBounceBehavior(.basedOnSize)
+                #endif
             }
             Spacer(minLength: 0)
             Divider()
-            HStack(spacing: 8) {
-                if let openSettings {
-                    Text(labels.changeNote).font(.callout).foregroundStyle(.secondary)
-                    Button { openSettings() } label: { Label(labels.openSettings, systemImage: "gearshape") }
-                        .accessibilityIdentifier("keys-open-settings").keysTabStop()
-                }
-                Button { openHelp() } label: { Label(labels.help, systemImage: "questionmark.circle") }
-                    .accessibilityIdentifier("keys-help").keysTabStop()
-                Spacer()
-                Button(labels.done) { done() }
-                    .buttonStyle(.borderedProminent).tint(tint)
-                    .keyboardShortcut(.defaultAction).accessibilityIdentifier("keys-done")
-            }
+            footer
         }
-        .padding(12).frame(minWidth: 680, minHeight: 520)
+        #if os(macOS)
+        .padding(12).frame(minWidth: KeysLayout.macWidth, minHeight: 520)
+        #else
+        // 1.1.1: no fixed width here. On an upright iPad beside a side bar the room is about 510 points; a page held
+        // at 680 lay under the side bar on the left and was cut on the right.
+        .padding(KeysLayout.edge).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        #endif
         .background(Color.gray.opacity(0.12))
         .onAppear { searching = true }
         #if os(macOS)

@@ -20,6 +20,13 @@ public struct KeysGroup: Identifiable, Equatable {
 }
 
 public enum KeysLayout {
+    /// The Mac window is at least this wide; `edge` is the space around the page.
+    public static let macWidth: CGFloat = 680
+    public static let edge: CGFloat = 12
+    /// The room the cards have in a window as wide as the Mac's. On iPhone and iPad a room at least this wide shows the
+    /// two columns as on the Mac; a narrower one shows two only when every line fits whole, else one column.
+    public static let wideRoom: CGFloat = macWidth - 2 * edge
+
     /// Splits the groups into two columns with about the same number of lines (a group is never cut).
     public static func columns(_ groups: [KeysGroup]) -> ([KeysGroup], [KeysGroup]) {
         let total = groups.reduce(0) { $0 + $1.rows.count + 2 }   // +2 = the heading's height
