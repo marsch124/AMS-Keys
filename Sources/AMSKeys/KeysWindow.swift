@@ -71,6 +71,9 @@ public struct KeysWindow: View {
     @Environment(\.keysLabels) private var labels
     @State private var query = ""
     @FocusState private var searching: Bool
+    #if !os(macOS)
+    @State private var room: CGFloat = 0   // the page's width inside its edge, measured
+    #endif
 
     /// Each card its own colour (no teal), in this order.
     private static let palette: [Color] = [.green, .blue, .red, .purple, .orange, .pink, .indigo, .gray]
@@ -112,11 +115,20 @@ public struct KeysWindow: View {
     /// iPhone and iPad (1.1.1): in a room as wide as the Mac window the two columns stand exactly as on the Mac. In a
     /// narrower room they stay two only when every line fits whole; else the cards go one under the other, in their order.
     private func cards(left: [KeysGroup], right: [KeysGroup]) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 10) { column(left); column(right) }.frame(idealWidth: KeysLayout.wideRoom)
-            HStack(alignment: .top, spacing: 10) { column(left); column(right) }
-            column(left + right)
+        // 1.1.3: the room is measured, not guessed. Under 440 points (every iPhone) it is one column, always.
+        Group {
+            if room >= KeysLayout.wideRoom {
+                HStack(alignment: .top, spacing: 10) { column(left); column(right) }
+            } else if room >= 440 {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 10) { column(left); column(right) }
+                    column(left + right)
+                }
+            } else {
+                column(left + right)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .top)
     }
     #endif
 
@@ -199,6 +211,10 @@ public struct KeysWindow: View {
         .padding(KeysLayout.edge).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         #endif
         .background(Color.gray.opacity(0.12))
+        #if !os(macOS)
+        .background(GeometryReader { g in Color.clear.onAppear { room = g.size.width - 2 * KeysLayout.edge }
+            .onChange(of: g.size.width) { _, w in room = w - 2 * KeysLayout.edge } })
+        #endif
         .onAppear { searching = true }
         #if os(macOS)
         .onExitCommand { done() }
