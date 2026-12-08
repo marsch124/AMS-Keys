@@ -92,6 +92,9 @@ public struct KeysWindow: View {
         .padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 10).fill(.background))
+        // 1.1.2: a name on a container must say "contain", or it replaces the names of everything inside it
+        // (a screen test then finds no "keys-row-…").
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("keys-card-\(g.title)")
     }
 
@@ -200,6 +203,7 @@ public struct KeysWindow: View {
         #if os(macOS)
         .onExitCommand { done() }
         #endif
+        .accessibilityElement(children: .contain)   // 1.1.2: else "keys-search", "keys-done", "keys-help" are not found
         .accessibilityIdentifier("keys-sheet")
     }
 }
